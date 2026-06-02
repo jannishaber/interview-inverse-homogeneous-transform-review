@@ -2,8 +2,14 @@
 
 All public functions preserve PyTorch's autograd graph.
 """
+from __future__ import annotations
+
+import logging
+from typing import Optional, Tuple, Union
 
 import torch
+
+logger = logging.getLogger(__name__)
 
 
 def is_homogeneous_transform(transform: torch.Tensor) -> bool:
@@ -21,3 +27,15 @@ def is_homogeneous_transform(transform: torch.Tensor) -> bool:
     if not torch.allclose(torch.linalg.det(R), torch.ones(transform.shape[:-2], device=transform.device)):
         return False
     return True
+
+
+@torch.no_grad()
+def inverse_homogeneous_transform(transform: torch.Tensor) -> torch.Tensor:
+    R = transform[..., :3, :3]
+    t = transform[..., 3, :3]
+    R_inv = R.transpose(0, 1)
+    t_inv = -(R_inv @ t)
+    result = torch.zeros(transform.shape)
+    result[..., :3, :3] = R_inv
+    result[..., :3, 3] = t_inv
+    return result
